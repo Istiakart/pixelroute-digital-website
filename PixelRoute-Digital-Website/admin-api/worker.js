@@ -26,7 +26,7 @@ function randomBytes(length = 32) {
 function toBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
 function fromBase64Url(value) {
@@ -96,7 +96,7 @@ async function readJson(request, maxBytes = 20000) {
 
 function validEmail(email) {
   return typeof email === "string" && email.length <= 254 &&
-    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+    /^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email);
 }
 
 function corsHeaders(request, env) {
