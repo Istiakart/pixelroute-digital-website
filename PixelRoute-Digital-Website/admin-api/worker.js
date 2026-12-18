@@ -114,8 +114,15 @@ function corsHeaders(request, env) {
 
 function originAllowed(request, env) {
   const origin = request.headers.get("Origin");
-  if (!origin) return true; // Non-browser clients; browser requests include Origin on POST.
-  return Boolean(env.ADMIN_ORIGIN && origin === env.ADMIN_ORIGIN);
+  const referer = request.headers.get("Referer");
+  const allowed = Boolean(env.ADMIN_ORIGIN);
+  if (!allowed) return false;
+  if (origin) return origin === env.ADMIN_ORIGIN;
+  if (["POST", "PATCH", "DELETE"].includes(request.method)) {
+    if (!referer) return false;
+    try { return new URL(referer).origin === env.ADMIN_ORIGIN; } catch { return false; }
+  }
+  return true;
 }
 
 async function createSession(db, adminId, secret) {
@@ -288,12 +295,17 @@ async function handleAuth(request, env, url) {
   if (request.method === "GET" && url.pathname === "/api/auth/me") {
     const session = await getSession(request, env);
     if (!session) return json({ authenticated: false }, 401);
-    const csrfToken = await rotateCsrf(env.DB, session, env.SESSION_SECRET);
     return json({
       authenticated: true,
-      admin: { email: session.email, displayName: session.display_name, role: session.role },
-      csrfToken
+      admin: { email: session.email, displayName: session.display_name, role: session.role }
     });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/auth/csrf") {
+    const session = await getSession(request, env);
+    if (!session) return json({ error: "Authentication required." }, 401);
+    const csrfToken = await rotateCsrf(env.DB, session, env.SESSION_SECRET);
+    return json({ ok: true, csrfToken });
   }
 
   if (request.method === "POST" && url.pathname === "/api/auth/logout") {
