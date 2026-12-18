@@ -104,7 +104,7 @@ async function requireSession(request, env, requireCsrf = false) {
 
   if (requireCsrf) {
     const csrf = request.headers.get("x-csrf-token") || "";
-    if (!csrf || !(await sha256(csrf)).includes(row.csrf_token_hash.slice(0, 64)) || !sameOrigin(request)) {
+    if (!csrf || !secureEqual(await sha256(csrf), row.csrf_token_hash) || !sameOrigin(request)) {
       return { error: json({ error: "Invalid CSRF token or request origin" }, 403) };
     }
   }
